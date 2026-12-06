@@ -18,8 +18,8 @@
 package my.bookmaker.metadata
 
 /**
- * The {@link Options} interface captures flags that are typically derived from
- * CSS content.
+ * The {@link Options} interface captures flags and other configuration values
+ * that are typically derived from CSS content.
  *
  * @author Mirko Raner
  */
@@ -30,4 +30,28 @@ interface Options {
 
   /** Generate a single-sided (simplex) document without dedicated recto and verso pages. **/
   val simplex: Boolean
+
+  /** Page numbering style for regular pages (e.g., {@code "counter(page)"}). **/
+  val pageNumberStyle: String?
+
+  /** Page numbering style for ToC pages (e.g., {@code "counter(page, lower-roman)"}). **/
+  val pageNumberStyleToC: String?
+
+  /**
+   * Merges another {@link Options} object into an existing one.
+   * The different attributes are merged differently, according to rules that make sense
+   * for the individual attributes.
+   *
+   * @param options the new {@link Options} object to be merged into the existing one.
+   * @return the result of the merge
+   */
+  fun merge(options: Options): Options {
+    val original = this
+    return object: Options {
+      override val toc = original.toc.or(options.toc)
+      override val simplex = original.simplex.and(options.simplex)
+      override val pageNumberStyle: String? = options.pageNumberStyle ?: original.pageNumberStyle
+      override val pageNumberStyleToC: String? = options.pageNumberStyleToC ?: original.pageNumberStyleToC
+    }
+  }
 }

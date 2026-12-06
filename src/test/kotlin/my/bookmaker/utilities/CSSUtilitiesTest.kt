@@ -17,8 +17,11 @@
 //                                                                            //
 package my.bookmaker.utilities
 
+import my.bookmaker.utilities.CSSUtilities.getPropertyValue
+import my.bookmaker.utilities.CSSUtilities.getRulesetByClassId
 import my.bookmaker.utilities.CSSUtilities.hasClassCondition
 import my.bookmaker.utilities.CSSUtilities.hasPseudoPage
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -60,11 +63,19 @@ class CSSUtilitiesTest
     }
 
     @Test
-    fun testStylesheetHasClassConditionToC() {
+    fun testStylesheetHasClassConditionToC1() {
         val path = Paths.get("src/test/resources/css/style.css")
         val stylesheet: Stylesheet = utilities.stylesheet(path, errorHandler)
         val hasClass: Boolean = stylesheet.hasClassCondition("toc")
         assertTrue(hasClass)
+    }
+
+    @Test
+    fun testStylesheetHasClassConditionToC2() {
+        val path = Paths.get("src/test/resources/css/toc.css")
+        val stylesheet: Stylesheet = utilities.stylesheet(path, errorHandler)
+        val hasClass: Boolean = stylesheet.hasClassCondition("toc")
+        assertFalse(hasClass)
     }
 
     @Test
@@ -83,5 +94,43 @@ class CSSUtilitiesTest
         val rulesets: List<Ruleset> = stylesheet.contents.filterIsInstance<Ruleset>()
         val hasClass: Boolean = rulesets.hasClassCondition("tic")
         assertFalse(hasClass)
+    }
+
+    @Test
+    fun testGetRulesetByClassId() {
+        val path = Paths.get("src/test/resources/css/page-number-style.css")
+        val stylesheet: Stylesheet = utilities.stylesheet(path, errorHandler)
+        val ruleset: Ruleset? = stylesheet.getRulesetByClassId("page-counter-mixed")
+        assertEquals(1, ruleset?.propertyDeclarations?.size)
+    }
+
+    @Test
+    fun getPropertyValueSimpleString()
+    {
+        val path = Paths.get("src/test/resources/css/page-number-style.css")
+        val stylesheet: Stylesheet = utilities.stylesheet(path, errorHandler)
+        val ruleset: Ruleset? = stylesheet.getRulesetByClassId("page-counter-none")
+        val content = ruleset?.getPropertyValue("content")
+        assertEquals(""""--"""", content)
+    }
+
+    @Test
+    fun getPropertyValueFunction()
+    {
+        val path = Paths.get("src/test/resources/css/page-number-style.css")
+        val stylesheet: Stylesheet = utilities.stylesheet(path, errorHandler)
+        val ruleset: Ruleset? = stylesheet.getRulesetByClassId("page-counter")
+        val content = ruleset?.getPropertyValue("content")
+        assertEquals("counter(page)", content)
+    }
+
+    @Test
+    fun getPropertyValueComposite()
+    {
+        val path = Paths.get("src/test/resources/css/page-number-style.css")
+        val stylesheet: Stylesheet = utilities.stylesheet(path, errorHandler)
+        val ruleset: Ruleset? = stylesheet.getRulesetByClassId("page-counter-mixed")
+        val content = ruleset?.getPropertyValue("content")
+        assertEquals(""""<" counter(page,upper-roman) '>'""", content)
     }
 }

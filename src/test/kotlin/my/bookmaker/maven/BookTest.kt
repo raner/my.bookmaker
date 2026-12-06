@@ -23,9 +23,11 @@ import com.itextpdf.text.pdf.parser.MultiFilteredRenderListener
 import com.itextpdf.text.pdf.parser.PdfImageObject
 import com.itextpdf.text.pdf.parser.PdfReaderContentParser
 import com.itextpdf.text.pdf.parser.PdfTextExtractor
+import my.bookmaker.utilities.CSSUtilities
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.xhtmlrenderer.css.parser.CSSErrorHandler
 import java.io.FileInputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -33,6 +35,8 @@ import java.nio.file.Paths
 
 class BookTest
 {
+    val errorHandler: CSSErrorHandler = { uri, message -> println("$uri: $message")}
+
     @Test
     fun multipleSources()
     {
@@ -115,5 +119,37 @@ class BookTest
         val pdfReader = PdfReader(FileInputStream("target/Projo with ToC.pdf"))
         val line: List<String> = PdfTextExtractor.getTextFromPage(pdfReader, 1).lines()
         assertEquals("Table of Contents", line[0])
+    }
+
+    @Test
+    fun tocRenderingWithDifferentPageNumberStyles()
+    {
+        val path: Path = Paths.get("src/test/resources/pagenumbering")
+        val book = Book(path)
+        Files.deleteIfExists(path.resolve("target/Projo with ToC.pdf"))
+        book.execute()
+        val pdfReader = PdfReader(FileInputStream("target/Projo with ToC.pdf"))
+        val line: List<String> = PdfTextExtractor.getTextFromPage(pdfReader, 1).lines()
+        assertEquals("Table of Contents", line[0])
+    }
+
+    @Test
+    fun pageNumberStyling()
+    {
+        val path = Paths.get("src/test/resources/pagenumbering/style.css")
+        val stylesheet = CSSUtilities.stylesheet(path, errorHandler)
+        val book = Book(path)
+        val options = book.options(stylesheet)
+        assertEquals("counter(page)", options.pageNumberStyle)
+    }
+
+    @Test
+    fun pageNumberStylingToC()
+    {
+        val path = Paths.get("src/test/resources/pagenumbering/style.css")
+        val stylesheet = CSSUtilities.stylesheet(path, errorHandler)
+        val book = Book(path)
+        val options = book.options(stylesheet)
+        assertEquals("counter(page,lower-roman)", options.pageNumberStyleToC)
     }
 }

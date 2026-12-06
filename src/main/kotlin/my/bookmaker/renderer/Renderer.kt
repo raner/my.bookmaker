@@ -34,6 +34,14 @@ import java.io.InputStream
 
 class Renderer(private val toc: TableOfContents)
 {
+    /**
+     * Converts HTML into PDF.
+     *
+     * @param html the HTML content (including a {@code <style>} header)
+     * @param simplex {@code true} for single-sided rendering, {@code false} for distinct left/right pages
+     * @param pageNumber the page offset (optional, defaults to 1)
+     * @return a pair consisting of binary PDF data and a page count
+     */
     fun render(html: String, simplex: Boolean, pageNumber: Int = 1): Pair<ByteArray, Int> {
         val renderer = BookmakerITextRenderer(toc, pageNumber)
         val pageCount: Array<Int?> = arrayOfNulls(1)

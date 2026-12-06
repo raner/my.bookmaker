@@ -1,0 +1,110 @@
+@page
+{
+    margin-top: 0.7in;
+    margin-bottom: 0.6in;
+}
+@page :left
+{
+    margin-left: 0.6in;
+    margin-right: 0.9in;
+    @left-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a' /*$page-number-style*/ ' |';
+        text-align: right;
+        white-space: pre;
+        line-height: 65%;
+    }
+}
+@page :right
+{
+    margin-left: 0.9in;
+    margin-right: 0.6in;
+    @right-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a| ' /*$page-number-style*/;
+        text-align: left;
+        white-space: pre;
+        line-height: 65%;
+    }
+}
+
+.page-number-style
+{
+    content: counter(page);
+}
+
+.page-number-style-toc
+{
+    content: counter(page, lower-roman);
+}
+
+.toc
+{
+    font-size: 10pt;
+}
+
+.toc:before
+{
+    content: 'Table of Contents';
+    white-space: pre;
+    font-size: 16pt;
+}
+
+.toc, .toc ol, .toc ul
+{
+    list-style-type: none;
+}
+
+.toc-page:before
+{
+    content: '     ';
+    white-space: pre;
+}
+
+.toc-page
+{
+    font-weight: bold;
+    text-align: right;
+}
+
+table
+{
+    border: 1pt solid #000;
+    border-collapse: collapse;
+    padding: 2pt;
+}
+
+h1
+{
+    font-size: 16pt;
+    counter-reset: subsection;
+}
+
+h1:before
+{
+    counter-increment: section;
+    content: counter(section) " &#160; ";
+}
+
+h2
+{
+    font-size: 14pt;
+    counter-reset: subsubsection;
+}
+
+h2:before
+{
+    counter-increment: subsection;
+    content: counter(section) "." counter(subsection) " &#160; ";
+}
+
+h3
+{
+    font-size: 12pt;
+}
+
+h3:before
+{
+    counter-increment: subsubsection;
+    content: counter(section) "." counter(subsection) "." counter(subsubsection) " &#160; ";
+}

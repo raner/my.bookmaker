@@ -18,10 +18,14 @@
 package my.bookmaker.utilities
 
 import org.xhtmlrenderer.css.extend.AttributeResolver
+import org.xhtmlrenderer.css.extend.TreeResolver
 import org.xhtmlrenderer.css.newmatch.Selector
 import org.xhtmlrenderer.css.parser.CSSErrorHandler
 import org.xhtmlrenderer.css.parser.CSSParser
+import org.xhtmlrenderer.css.parser.PropertyValue
+import org.xhtmlrenderer.css.parser.PropertyValue.VALUE_TYPE_FUNCTION
 import org.xhtmlrenderer.css.sheet.PageRule
+import org.xhtmlrenderer.css.sheet.PropertyDeclaration
 import org.xhtmlrenderer.css.sheet.Ruleset
 import org.xhtmlrenderer.css.sheet.Stylesheet
 import pro.projo.Projo.creates
@@ -57,6 +61,23 @@ object CSSUtilities {
         override fun getClass(element: Any?): String? = (element as Map<*, *>)["class"].toString()
     }
 
+    interface DummyTreeResolver: TreeResolver {
+
+        companion object {
+            val FACTORY: Factory<DummyTreeResolver, TreeResolver> =
+                creates(DummyTreeResolver::class.java).with(DummyTreeResolver::delegated)
+        }
+
+        @Delegate
+        fun delegated(): TreeResolver
+
+        override fun matchesElement(element: Any?, namespaceURI: String?, name: String?): Boolean = false
+    }
+
+    val ATTRIBUTE_RESOLVER = MapBasedAttributeResolver.FACTORY.create(null)
+
+    val TREE_RESOLVER = DummyTreeResolver.FACTORY.create(null)
+
     fun stylesheet(cssPath: Path, errorHandler: CSSErrorHandler): Stylesheet {
         val parser = CSSParser(errorHandler)
         val uri: URI = cssPath.toUri()
@@ -80,11 +101,42 @@ object CSSUtilities {
 
     fun List<Ruleset>.hasClassCondition(className: String): Boolean {
         return any {
-            it.fsSelectors.filterIsInstance<Selector>().any { selector ->
-                val element: Map<String, String> = hashMapOf("class" to className)
-                val attributeResolver: AttributeResolver = MapBasedAttributeResolver.FACTORY.create(null)
-                return selector.matches(element, attributeResolver, null)
+            rulesetWithClassCondition(it, className)
+        }
+    }
+
+    fun Ruleset.getPropertyValue(propertyName: String): String? {
+        val property: PropertyDeclaration? = propertyDeclarations.filterIsInstance<PropertyDeclaration>().find {
+            it.propertyName == propertyName
+        }
+        val value = property?.value
+        return if (value is PropertyValue) {
+            val transformation: (Any?) -> CharSequence = {
+                if (it is PropertyValue && it.propertyValueType == VALUE_TYPE_FUNCTION) {
+                    it.toString().replace(Regex(""",\)$"""), ")")
+                }
+                else {
+                    it.toString()
+                }
             }
+            value.values.joinToString(separator = " ", transform = transformation)
+        }
+        else {
+            value.toString()
+        }
+    }
+
+    fun Stylesheet.getRulesetByClassId(className: String): Ruleset? {
+        val rulesets: List<Ruleset> = contents.filterIsInstance<Ruleset>()
+        return rulesets.find {
+            rulesetWithClassCondition(it, className)
+        }
+    }
+
+    fun rulesetWithClassCondition(ruleset: Ruleset, className: String): Boolean {
+        return ruleset.fsSelectors.filterIsInstance<Selector>().any { selector ->
+            val element: Map<String, String> = hashMapOf("class" to className)
+            return selector.matches(element, ATTRIBUTE_RESOLVER, TREE_RESOLVER)
         }
     }
 }

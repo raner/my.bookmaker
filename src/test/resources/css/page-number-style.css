@@ -1,0 +1,19 @@
+.page-counter
+{
+  content: counter(page);
+}
+
+.page-counter-toc
+{
+  content: counter(page, upper-roman);
+}
+
+.page-counter-none
+{
+  content: "--";
+}
+
+.page-counter-mixed
+{
+  content: "<" counter(page, upper-roman) '>';
+}
