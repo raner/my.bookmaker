@@ -116,4 +116,17 @@ class BookTest
         val line: List<String> = PdfTextExtractor.getTextFromPage(pdfReader, 1).lines()
         assertEquals("Table of Contents", line[0])
     }
+
+    @Test
+    fun differentPageNumberingStyles()
+    {
+        val path: Path = Paths.get("src/test/resources/pagenumbering")
+        val book = Book(path)
+        Files.deleteIfExists(path.resolve("target/Projo with ToC.pdf"))
+        book.execute()
+        val pdfReader = PdfReader(FileInputStream("target/Projo with ToC.pdf"))
+        val pages = listOf(1, 2, 3, 8)
+        val pageNumbers: List<String> = pages.map {PdfTextExtractor.getTextFromPage(pdfReader, it).lines().last()}
+        assertEquals(listOf("| i", "ii |", "| 1", "6 |"), pageNumbers)
+    }
 }
