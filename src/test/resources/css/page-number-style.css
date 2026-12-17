@@ -1,0 +1,82 @@
+.page-counter
+{
+    content: counter(page);
+}
+
+.page-counter-toc
+{
+    content: counter(page, upper-roman);
+}
+
+.page-counter-none
+{
+    content: "--";
+}
+
+.page-counter-mixed
+{
+    content: "<" counter(page, upper-roman) '>';
+}
+
+@page :left
+{
+    margin: 0.7in 0.9in 0.6in 0.6in;
+    @left-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a' counter(page) ' |';
+        text-align: right;
+        white-space: pre;
+        line-height: 65%;
+    }
+}
+
+@page :right
+{
+    margin: 0.7in 0.6in 0.6in 0.9in;
+    @right-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a| ' counter(page);
+        text-align: left;
+        white-space: pre;
+        line-height: 65%;
+    }
+}
+
+@page toc:first
+{
+    margin-left: 0.9in;
+    margin-right: 0.6in;
+    @right-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a| ' counter(page, lower-roman);
+        text-align: left;
+        white-space: pre;
+        line-height: 65%;
+    }
+}
+
+@page toc:right
+{
+    margin-left: 0.9in;
+    margin-right: 0.6in;
+    @right-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a| ' counter(page, lower-roman);
+        text-align: left;
+        white-space: pre;
+        line-height: 65%;
+    }
+}
+
+@page toc:left
+{
+    margin-left: 0.6in;
+    margin-right: 0.9in;
+    @left-bottom
+    {
+        content: '|\a|\a|\a|\a|\a|\a|\a|\a' counter(page, lower-roman) ' |';
+        text-align: right;
+        white-space: pre;
+        line-height: 65%;
+    }
+}

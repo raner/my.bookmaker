@@ -30,4 +30,7 @@ interface Options {
 
   /** Generate a single-sided (simplex) document without dedicated recto and verso pages. **/
   val simplex: Boolean
+
+  /** Page numbering style for table of contents and main body. **/
+  val numbering: Numbering
 }
