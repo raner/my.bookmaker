@@ -21,17 +21,20 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import com.itextpdf.kernel.geom.AffineTransform
 import com.itextpdf.kernel.pdf.PdfDocument
 import com.itextpdf.kernel.pdf.PdfReader
-import com.itextpdf.kernel.pdf.PdfWriter
-import com.itextpdf.kernel.utils.PdfMerger
+import com.itextpdf.text.pdf.PdfConcatenate
+import com.itextpdf.text.pdf.PdfPageLabels
 import my.bookmaker.processor.Processor
 import my.bookmaker.renderer.Renderer
 import my.bookmaker.source.Loader
 import my.bookmaker.source.Source
 import my.bookmaker.source.UrlSource
 import my.bookmaker.toc.TableOfContents
+import my.bookmaker.utilities.CSSUtilities
 import my.bookmaker.utilities.DefaultTitleProcessor
+import my.bookmaker.utilities.OptionsUtilities
 import my.bookmaker.utilities.TitleProcessor
-import java.io.ByteArrayInputStream
+import org.xhtmlrenderer.css.parser.CSSErrorHandler
+import java.io.FileOutputStream
 import java.math.BigInteger
 import java.net.URI
 import java.net.URL
@@ -54,8 +57,15 @@ class Metadata {
 
     private val titleProcessor: TitleProcessor = DefaultTitleProcessor()
 	private val mapper: YAMLMapper = YAMLMapper().apply{findAndRegisterModules()}
-
     private val logger: Logger
+
+    private val pageLabeling: Map<String, Int> = mapOf(
+        "decimal" to PdfPageLabels.DECIMAL_ARABIC_NUMERALS,
+        "lower-roman" to PdfPageLabels.LOWERCASE_ROMAN_NUMERALS,
+        "upper-roman" to PdfPageLabels.UPPERCASE_ROMAN_NUMERALS,
+        "lower-alpha" to PdfPageLabels.LOWERCASE_LETTERS,
+        "upper-alpha" to PdfPageLabels.UPPERCASE_LETTERS
+    )
 
     constructor(): this(Logger.getLogger("my.bookmaker.metadata.Metadata"))
 
@@ -81,6 +91,10 @@ class Metadata {
         val toc = TableOfContents()
         val renderer = Renderer(toc)
         val processor = Processor()
+        val styleSource: Source = loader.source(book.style)
+        val errorHandler: CSSErrorHandler = { uri, message -> logger.severe("$uri: $message")}
+        val stylesheet = CSSUtilities.stylesheet(styleSource.reader, styleSource.url.toURI(), errorHandler)
+        val options = OptionsUtilities.options(stylesheet)
         val chapters = (book.manuscript.chapters?:arrayOf()) + (book.manuscript.appendix?.flatMap{it.chapters.toList()}?: listOf())
         val sections: Pair<List<ByteArray>, Int> = chapters.foldIndexed(result) { index, accumulator, chapter ->
             val chapterSource: Source = if (chapter.url != null) UrlSource(URI(chapter.url!!).toURL()) else loader.source(chapter.file!!)
@@ -123,26 +137,37 @@ class Metadata {
 
         // Create table of contents:
         //
-        val pdfToC: List<ByteArray> = if (book.manuscript.toc != true) listOf() else {
+        val noToC: Pair<List<ByteArray>, Int> = listOf<ByteArray>() to 0
+        val pdfToC: Pair<List<ByteArray>, Int> = if (book.manuscript.toc != true) noToC else {
             val htmlToC = processor.process(toc.styledToC(5), book, loader, 1, "page: toc;")
-            val (pdf, _) = renderer.render(htmlToC, book.simplex)
+            val (pdf, pages) = renderer.render(htmlToC, book.simplex)
             val path = FileSystems.getDefault().getPath("target", "toc.pdf")
             Files.createDirectories(path.parent)
             Files.write(path, pdf)
-            listOf(pdf)
+            listOf(pdf) to pages
         }
 
         // Combine all section PDFs into a single output PDF:
         //
-        (pdfToC + sections.first).run {
-            PdfDocument(PdfWriter("target/${book.title}.pdf")).use {
-                fold(PdfMerger(it).apply {setCloseSourceDocuments(true)}) { merger, pdf ->
-                    val document = PdfDocument(PdfReader(ByteArrayInputStream(pdf)))
-                    merger.merge(document, 1, document.numberOfPages)
-                }
+        val numbering: Numbering = book.numbering?:options.numbering
+        val labels = PdfPageLabels().apply {
+            if (book.manuscript.toc?:false) {
+                addPageLabel(1, pdfPageLabel(numbering.toc))
             }
+            addPageLabel(pdfToC.second+1, pdfPageLabel(numbering.body))
         }
+        val concatenation = PdfConcatenate(FileOutputStream("target/${book.title}.pdf"), true).apply {
+            writer.setPageLabels(labels)
+        }
+        (pdfToC.first + sections.first).fold(concatenation, ::concatenate).close()
         return toc
+    }
+
+    private fun concatenate(concatenate: PdfConcatenate, bytearray: ByteArray): PdfConcatenate =
+        concatenate.apply{addPages(com.itextpdf.text.pdf.PdfReader(bytearray.inputStream()))}
+
+    private fun pdfPageLabel(cssCounterStyle: String?): Int {
+        return pageLabeling.getOrDefault(cssCounterStyle, PdfPageLabels.DECIMAL_ARABIC_NUMERALS)
     }
 
     private fun checkContentHash(digest: MessageDigest, sha256: String?, md5: String?) {

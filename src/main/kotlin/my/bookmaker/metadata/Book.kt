@@ -32,5 +32,6 @@ interface Book {
   val simplex: Boolean
   val cover: Cover
   val style: String
+  val numbering: Numbering?
   val manuscript: Manuscript
 }

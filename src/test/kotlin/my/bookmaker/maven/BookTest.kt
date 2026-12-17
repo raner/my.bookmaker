@@ -17,12 +17,9 @@
 //                                                                            //
 package my.bookmaker.maven
 
+import com.itextpdf.text.pdf.PdfPageLabels
 import com.itextpdf.text.pdf.PdfReader
-import com.itextpdf.text.pdf.parser.ImageRenderInfo
-import com.itextpdf.text.pdf.parser.MultiFilteredRenderListener
-import com.itextpdf.text.pdf.parser.PdfImageObject
-import com.itextpdf.text.pdf.parser.PdfReaderContentParser
-import com.itextpdf.text.pdf.parser.PdfTextExtractor
+import com.itextpdf.text.pdf.parser.*
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -128,5 +125,17 @@ class BookTest
         val pages = listOf(1, 2, 3, 8)
         val pageNumbers: List<String> = pages.map {PdfTextExtractor.getTextFromPage(pdfReader, it).lines().last()}
         assertEquals(listOf("| i", "ii |", "| 1", "6 |"), pageNumbers)
+    }
+
+    @Test
+    fun differentPageNumberingLabels()
+    {
+        val path: Path = Paths.get("src/test/resources/pagenumbering")
+        val book = Book(path)
+        Files.deleteIfExists(path.resolve("target/Projo with ToC.pdf"))
+        book.execute()
+        val pdfReader = PdfReader(FileInputStream("target/Projo with ToC.pdf"))
+        val pageLabels = PdfPageLabels.getPageLabels(pdfReader).toList()
+        assertEquals(listOf("i", "ii", "1", "2", "3", "4", "5", "6"), pageLabels)
     }
 }

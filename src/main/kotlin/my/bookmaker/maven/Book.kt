@@ -23,10 +23,9 @@ import my.bookmaker.source.FileSystemLoader
 import my.bookmaker.source.FileSystemSource
 import my.bookmaker.source.Source
 import my.bookmaker.source.StringSource
-import my.bookmaker.utilities.CSSUtilities.hasClassCondition
-import my.bookmaker.utilities.CSSUtilities.hasPseudoPage
 import my.bookmaker.utilities.CSSUtilities.stylesheet
 import my.bookmaker.utilities.DefaultTitleProcessor
+import my.bookmaker.utilities.OptionsUtilities
 import my.bookmaker.utilities.TitleProcessor
 import org.apache.maven.plugin.AbstractMojo
 import org.apache.maven.plugin.MojoExecutionException
@@ -37,7 +36,6 @@ import org.apache.velocity.Template
 import org.apache.velocity.VelocityContext
 import org.apache.velocity.app.VelocityEngine
 import org.xhtmlrenderer.css.parser.CSSErrorHandler
-import org.xhtmlrenderer.css.sheet.Stylesheet
 import java.io.ByteArrayOutputStream
 import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets.UTF_8
@@ -52,7 +50,6 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.createTempFile
 import kotlin.io.path.extension
 import kotlin.streams.toList
-
 
 /**
  * {@link Book} is a (poorly named) Maven Mojo for compiling a book based on a book.yml description.
@@ -118,7 +115,7 @@ class Book: AbstractMojo {
                 //
                 val cssPath: Path = cwd.resolve(tempPath)
                 val errorHandler: CSSErrorHandler = { uri, message -> log.error("$uri: $message")}
-                val options: Options = options(stylesheet(cssPath, errorHandler))
+                val options: Options = OptionsUtilities.options(stylesheet(cssPath, errorHandler))
 
                 // Create "Book" description for individual MD file:
                 //
@@ -127,6 +124,9 @@ class Book: AbstractMojo {
                     style: $cssFile
                     trim: 8.5 x 11 in
                     simplex: ${options.simplex}
+                    numbering:
+                      toc: ${options.numbering.toc}
+                      body: ${options.numbering.body}
                     manuscript:
                       toc: ${options.toc}
                       chapters:
@@ -171,19 +171,6 @@ class Book: AbstractMojo {
             "pages" to 0,
             "url" to urls
         ) as Map<String, Any>
-    }
-
-    private fun options(stylesheet: Stylesheet): Options {
-
-        // Simplex (single-sided) document criterion:
-        //   - There is neither a @page:left nor a @page:right rule
-        //
-        val tocRule = stylesheet.hasClassCondition("toc")
-        val noLeftOrRightPages = !stylesheet.hasPseudoPage("left") && !stylesheet.hasPseudoPage("right")
-        return object: Options {
-            override val toc = tocRule
-            override val simplex = noLeftOrRightPages
-        }
     }
 
     private fun filesWithExtension(extension: String): BiPredicate<Path, BasicFileAttributes> {
